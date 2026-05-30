@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CafeFlow // Yeni Nesil Kafe Sipariş & Yönetim Paneli</title>
+    <meta name="description" content="CafeFlow, çoklu rol yetkilendirmesi (Müşteri/Admin), sepet mantığı ve sistem işlem loglama altyapısına sahip modern bir restoran/kafe yönetim sistemidir.">
+    <!-- Google Fonts - Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area" id="logoBtn" style="cursor: pointer;">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-mug-hot"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Cafe<span>Flow</span></h1>
+                    <p class="subtitle">Çoklu Yetki & Loglama Sistem Paneli</p>
+                </div>
+            </div>
+
+            <!-- Navigation Links -->
+            <nav class="app-nav">
+                <!-- Customer Navigation -->
+                <div id="customerNav" class="nav-group">
+                    <button class="nav-link active" data-view="menuView"><i class="fa-solid fa-utensils"></i> Menü</button>
+                    <button class="nav-link" id="ordersBtn" data-view="ordersView" style="display: none;"><i class="fa-solid fa-clock-rotate-left"></i> Siparişlerim</button>
+                </div>
+                <!-- Admin Navigation -->
+                <div id="adminNav" class="nav-group" style="display: none;">
+                    <button class="nav-link" data-view="adminOrdersView"><i class="fa-solid fa-clipboard-list"></i> Sipariş Yönetimi</button>
+                    <button class="nav-link" data-view="adminProductsView"><i class="fa-solid fa-box-open"></i> Ürün Yönetimi</button>
+                    <button class="nav-link" data-view="adminLogsView"><i class="fa-solid fa-shield-halved"></i> Güvenlik Logları</button>
+                </div>
+            </nav>
+
+            <!-- User Session Section -->
+            <div class="user-section">
+                <span class="user-greeting" id="userGreeting">Ziyaretçi</span>
+                
+                <!-- Cart Button (Customer/Visitor) -->
+                <button class="cart-btn" id="openCartBtn">
+                    <i class="fa-solid fa-basket-shopping"></i>
+                    <span class="cart-badge" id="cartBadge">0</span>
+                </button>
+
+                <button class="action-btn primary-btn" id="loginBtn">Giriş Yap</button>
+                <button class="action-btn secondary-btn" id="logoutBtn" style="display: none;"><i class="fa-solid fa-right-from-bracket"></i> Çıkış</button>
+            </div>
+        </header>
+
+        <!-- Main Workspace (Dynamic Views) -->
+        <main class="main-content">
+
+            <!-- 1. CUSTOMER MENU VIEW -->
+            <section id="menuView" class="view-panel active">
+                <div class="view-header">
+                    <h2><i class="fa-solid fa-mug-hot"></i> Flow Menu</h2>
+                    <p>En kaliteli kahveler, tatlılar ve yiyecekler sizin için hazırlanıyor.</p>
+                </div>
+                <div class="menu-categories">
+                    <button class="cat-tab active" data-category="all">Tümü</button>
+                    <button class="cat-tab" data-category="Kahveler">Kahveler</button>
+                    <button class="cat-tab" data-category="Tatlılar">Tatlılar</button>
+                    <button class="cat-tab" data-category="Yiyecekler">Yiyecekler</button>
+                </div>
+                <div class="menu-grid" id="menuGrid">
+                    <!-- Loaded dynamically -->
+                    <div class="loader-box"><i class="fa-solid fa-spinner fa-spin"></i> Menü yükleniyor...</div>
+                </div>
+            </section>
+
+            <!-- 2. CUSTOMER ORDERS VIEW -->
+            <section id="ordersView" class="view-panel">
+                <div class="view-header">
+                    <h2><i class="fa-solid fa-clock-rotate-left"></i> Geçmiş Siparişlerim</h2>
+                    <p>Daha önce verdiğiniz siparişlerin durumlarını buradan takip edebilirsiniz.</p>
+                </div>
+                <div class="orders-list" id="customerOrdersList">
+                    <!-- Loaded dynamically -->
+                </div>
+            </section>
+
+            <!-- 3. ADMIN ORDERS MANAGEMENT VIEW -->
+            <section id="adminOrdersView" class="view-panel">
+                <div class="view-header">
+                    <h2><i class="fa-solid fa-clipboard-list"></i> Gelen Siparişler (Admin)</h2>
+                    <p>Kafe genelinde aktif ve geçmiş tüm siparişleri yönetin, durumlarını güncelleyin.</p>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Sipariş ID</th>
+                                <th>Müşteri</th>
+                                <th>Ürünler / Detay</th>
+                                <th>Tarih</th>
+                                <th class="text-right">Tutar</th>
+                                <th>Durum Güncelle</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminOrdersTableBody">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 4. ADMIN PRODUCTS CRUD VIEW -->
+            <section id="adminProductsView" class="view-panel">
+                <div class="view-header flex-header">
+                    <div>
+                        <h2><i class="fa-solid fa-box-open"></i> Ürün Kütüphanesi</h2>
+                        <p>Menüdeki ürünlerin fiyatlarını, durumlarını güncelleyin veya yeni ürün ekleyin.</p>
+                    </div>
+                    <button class="action-btn primary-btn" id="addNewProductBtn"><i class="fa-solid fa-plus"></i> Yeni Ürün Ekle</button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>İsim</th>
+                                <th>Kategori</th>
+                                <th class="text-right">Fiyat</th>
+                                <th>Stok Durumu</th>
+                                <th>İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminProductsTableBody">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- 5. ADMIN AUDIT LOGS VIEW -->
+            <section id="adminLogsView" class="view-panel">
+                <div class="view-header">
+                    <h2><i class="fa-solid fa-shield-halved"></i> Güvenlik & İşlem Günlüğü (Audit Logs)</h2>
+                    <p>Yetkili kullanıcıların menü güncellemeleri, ürün silme ve sipariş işlemlerinin IP kayıtlı log dökümü.</p>
+                </div>
+                <div class="table-container">
+                    <table class="data-table log-table">
+                        <thead>
+                            <tr>
+                                <th>Tarih / Saat</th>
+                                <th>Kullanıcı</th>
+                                <th>Yapılan İşlem</th>
+                                <th>Açıklama / Detay</th>
+                                <th>IP Adresi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminLogsTableBody">
+                            <!-- Loaded dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- CART SIDE DRAWER -->
+    <div class="cart-drawer" id="cartDrawer">
+        <div class="drawer-header">
+            <h3><i class="fa-solid fa-basket-shopping"></i> Sepetiniz</h3>
+            <button class="close-drawer-btn" id="closeCartBtn"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="drawer-content" id="cartItemsList">
+            <!-- Loaded dynamically -->
+        </div>
+        <div class="drawer-footer">
+            <div class="cart-total-row">
+                <span>Toplam Tutar</span>
+                <span id="cartTotalVal">0.00 ₺</span>
+            </div>
+            <button class="checkout-btn" id="checkoutBtn"><i class="fa-solid fa-circle-check"></i> Siparişi Onayla</button>
+        </div>
+    </div>
+    <div class="drawer-overlay" id="drawerOverlay"></div>
+
+    <!-- AUTH MODAL (LOGIN/REGISTER) -->
+    <div class="modal-overlay" id="authModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="authModalTitle">Giriş Yap</h3>
+                <button class="close-modal-btn" id="closeAuthBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="modal-tabs">
+                <button class="auth-tab active" id="tabLoginBtn">Giriş Yap</button>
+                <button class="auth-tab" id="tabRegisterBtn">Yeni Kayıt</button>
+            </div>
+            <form id="authForm" class="modal-form">
+                <div class="form-group">
+                    <label for="authUsername">Kullanıcı Adı</label>
+                    <input type="text" id="authUsername" placeholder="Kullanıcı adınızı girin..." required autocomplete="off">
+                </div>
+                <div class="form-group">
+                    <label for="authPassword">Şifre</label>
+                    <input type="password" id="authPassword" placeholder="Şifrenizi girin..." required>
+                </div>
+                <button type="submit" class="auth-submit-btn" id="authSubmitBtn">Giriş Yap</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- PRODUCT CRUD MODAL (ADD/EDIT) -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 id="productModalTitle">Yeni Ürün Ekle</h3>
+                <button class="close-modal-btn" id="closeProductModalBtn"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="productForm" class="modal-form">
+                <input type="hidden" id="productModalId">
+                <div class="form-group">
+                    <label for="prodNameInput">Ürün Adı <span class="required">*</span></label>
+                    <input type="text" id="prodNameInput" placeholder="Örn: Cold Brew" required autocomplete="off">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="prodCategoryInput">Kategori</label>
+                        <select id="prodCategoryInput">
+                            <option value="Kahveler">Kahveler</option>
+                            <option value="Tatlılar">Tatlılar</option>
+                            <option value="Yiyecekler">Yiyecekler</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="prodPriceInput">Fiyat (TL) <span class="required">*</span></label>
+                        <input type="number" id="prodPriceInput" step="0.01" min="0.01" placeholder="0.00" required>
+                    </div>
+                </div>
+                <div class="form-group checkbox-group">
+                    <label>
+                        <input type="checkbox" id="prodAvailableInput" checked> Stokta Var (Menüde Listele)
+                    </label>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="action-btn secondary-btn" id="cancelProductFormBtn">Vazgeç</button>
+                    <button type="submit" class="action-btn primary-btn">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notifications Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Application Script -->
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
